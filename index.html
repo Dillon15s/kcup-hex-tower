@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smooth Hexagonal K-Cup Tower (0% Infill, P1S) — 3D Render &amp; Specs</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --secondary: #f1f5f9;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --success: #16a34a;
+      --warning: #ca8a04;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b0f19;
+        --card: #111827;
+        --border: #1f2937;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --secondary: #1e293b;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --success: #22c55e;
+        --warning: #eab308;
+      }
+    }
+    * { box-sizing: border-box; }
+    canvas { touch-action: none; display: block; }
+    .tab-btn[data-active="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pill-btn[data-active="true"] {
+      background: var(--secondary);
+      color: var(--foreground);
+      border-color: var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .swatch-btn[data-active="true"] {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-6xl mx-auto space-y-4">
+    <!-- Header -->
+    <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-semibold tracking-tight">Smooth Hexagonal K-Cup Tower</h1>
+          <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] font-medium">
+            Closed Top · 0% Infill · Filleted Edges · Bambu P1S
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+          Rounded outer rails, beveled pedestal, chamfered flat closed top, and a hollow interior with a 45° self-supporting tapered ceiling.
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded-lg border border-[var(--border)] overflow-hidden bg-[var(--card)] text-xs">
+          <button id="unit-mm" class="tab-btn px-2.5 py-1.5 font-medium transition-colors" data-active="true">mm</button>
+          <button id="unit-in" class="tab-btn px-2.5 py-1.5 font-medium border-l border-[var(--border)] transition-colors" data-active="false">in</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main workspace grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Left: 3D Interactive Viewport -->
+      <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-sm">
+        <!-- Viewport toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border)] text-xs">
+          <div class="flex items-center gap-1 overflow-x-auto whitespace-nowrap">
+            <button data-cam="hero" class="pill-btn px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors" data-active="true">3/4 Hero</button>
+            <button data-cam="section" class="pill-btn px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors" data-active="false">Half-Section (45° Roof)</button>
+            <button data-cam="edge" class="pill-btn px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors" data-active="false">Smooth Edges Close-Up</button>
+            <button data-cam="top" class="pill-btn px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors" data-active="false">Top (Closed)</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-drop" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 transition-opacity">
+              Drop K-Cup
+            </button>
+            <button id="btn-spin" class="pill-btn px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors" data-active="false">
+              Spin
+            </button>
+            <button id="btn-dims" class="pill-btn px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors" data-active="true">
+              Dims
+            </button>
+          </div>
+        </div>
+
+        <!-- Canvas stage -->
+        <div class="relative w-full" style="height: 455px;">
+          <canvas id="gl-canvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+          <canvas id="hud-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+          <div class="absolute bottom-2.5 left-3 text-xs text-[var(--muted-foreground)] bg-[var(--card)]/85 backdrop-blur-sm border border-[var(--border)] rounded-md px-2 py-1 pointer-events-none flex items-center gap-2">
+            <span id="stage-status">6 sides × 4 K-Cups = 24 pods · 0% infill</span>
+            <span class="opacity-40">|</span>
+            <span>Drag: orbit · Scroll: zoom</span>
+          </div>
+          <div id="webgl-badge" class="hidden absolute top-2.5 right-3 text-xs text-[var(--muted-foreground)] bg-[var(--card)]/85 border border-[var(--border)] rounded-md px-2 py-1">
+            Software 3D Mode
+          </div>
+        </div>
+
+        <!-- Quick display bar below viewport -->
+        <div class="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 border-t border-[var(--border)] text-xs">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[var(--muted-foreground)] mr-1">Pods:</span>
+            <button data-pods="photo" class="pill-btn px-2 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]" data-active="true">Demo</button>
+            <button data-pods="full" class="pill-btn px-2 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]" data-active="false">Full</button>
+            <button data-pods="empty" class="pill-btn px-2 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]" data-active="false">Empty Frame</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[var(--muted-foreground)]">Color:</span>
+            <button data-color="charcoal" title="Matte Charcoal" class="swatch-btn w-4 h-4 rounded-full border border-[var(--border)]" style="background:#3c4048" data-active="true"></button>
+            <button data-color="cream" title="Warm White" class="swatch-btn w-4 h-4 rounded-full border border-[var(--border)]" style="background:#e6e0d5" data-active="false"></button>
+            <button data-color="pink" title="Blush Pink" class="swatch-btn w-4 h-4 rounded-full border border-[var(--border)]" style="background:#d99aa9" data-active="false"></button>
+            <button data-color="sage" title="Sage Green" class="swatch-btn w-4 h-4 rounded-full border border-[var(--border)]" style="background:#8aa192" data-active="false"></button>
+            <button data-color="espresso" title="Espresso Brown" class="swatch-btn w-4 h-4 rounded-full border border-[var(--border)]" style="background:#5a4338" data-active="false"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Specs & Internal 45° Hollow Roof Schematic -->
+      <div class="lg:col-span-4 space-y-4">
+        <!-- Print & Filament Savings Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold">0% Infill &amp; Smooth-Edge Specs</h2>
+            <span class="text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap" style="background: rgba(34,197,94,0.14); color: var(--success);">
+              Fits P1S (1 piece)
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">Total Height</div>
+              <div id="spec-height" class="font-mono font-semibold text-sm tabular-nums mt-0.5">222.8 mm</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">Est. PLA (0% infill)</div>
+              <div class="font-mono font-semibold text-sm tabular-nums mt-0.5">~415–465 g</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">Base / Loaded Ø</div>
+              <div id="spec-diam" class="font-mono font-semibold text-sm tabular-nums mt-0.5">152 / 199 mm</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">Hollow Air Saved</div>
+              <div class="font-mono font-semibold text-sm tabular-nums mt-0.5" style="color: var(--success);">66% (~1.6 L)</div>
+            </div>
+          </div>
+
+          <div class="divide-y divide-[var(--border)] text-xs pt-1">
+            <div class="flex justify-between py-1.5">
+              <span class="text-[var(--muted-foreground)]">Outer rail corner fillets</span>
+              <span class="font-mono tabular-nums">R2.2 mm smooth</span>
+            </div>
+            <div class="flex justify-between py-1.5">
+              <span class="text-[var(--muted-foreground)]">Pedestal shoulder / foot bevel</span>
+              <span class="font-mono tabular-nums">R5.0 / 1.5 mm</span>
+            </div>
+            <div class="flex justify-between py-1.5">
+              <span class="text-[var(--muted-foreground)]">Closed top edge bevel</span>
+              <span class="font-mono tabular-nums">2.0 mm chamfer</span>
+            </div>
+            <div class="flex justify-between py-1.5">
+              <span class="text-[var(--muted-foreground)]">Rail lead-in mouth flare</span>
+              <span class="font-mono tabular-nums">8.0 mm tapered</span>
+            </div>
+            <div class="flex justify-between py-1.5">
+              <span class="text-[var(--muted-foreground)]">Core wall / base floor / top cap</span>
+              <span class="font-mono tabular-nums">3.0 / 3.2 / 3.0 mm</span>
+            </div>
+            <div class="flex justify-between py-1.5">
+              <span class="text-[var(--muted-foreground)]">Internal roof angle &amp; apex bridge</span>
+              <span class="font-mono tabular-nums">45° → 14 mm flat</span>
+            </div>
+            <div class="flex justify-between py-1.5">
+              <span class="text-[var(--muted-foreground)]">Infill / supports required</span>
+              <span class="font-medium" style="color: var(--success);">0% infill · No supports</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vertical Half-Section Blueprint SVG (proves 0% infill self-supporting roof!) -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Internal Cross-Section (Z-Slice)</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">Support-free roof</span>
+          </div>
+          <svg viewBox="0 0 320 205" class="w-full h-auto rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <defs>
+              <pattern id="g2" width="16" height="16" patternUnits="userSpaceOnUse">
+                <path d="M 16 0 L 0 0 0 16" fill="none" stroke="currentColor" stroke-opacity="0.06" stroke-width="1"/>
+              </pattern>
+              <pattern id="hatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#3b82f6" stroke-opacity="0.32" stroke-width="1.2"/>
+              </pattern>
+            </defs>
+            <rect width="320" height="205" fill="url(#g2)" />
+
+            <!-- Ground line -->
+            <line x1="40" y1="184" x2="280" y2="184" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/>
+
+            <!-- Tower solid shell with true even-odd hollow cutout (transparent cavity in every theme!) -->
+            <path fill-rule="evenodd"
+                  d="M96,184 L94,182 L94,178 Q94,174 100,174 L110,174 L110,27 L113,24 L187,24 L190,27 L190,174 L200,174 Q206,174 206,178 L206,182 L204,184 Z
+                     M113.5,180.5 L113.5,58.5 L144.5,27.5 L155.5,27.5 L186.5,58.5 L186.5,180.5 Z"
+                  fill="url(#hatch)" stroke="#2563eb" stroke-width="1.35"/>
+
+            <!-- Labels inside hollow air -->
+            <text x="150" y="114" text-anchor="middle" font-size="11" font-weight="600" fill="currentColor">HOLLOW</text>
+            <text x="150" y="128" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.72">0% Infill</text>
+            <text x="150" y="141" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.6">Empty air (~1.6 L)</text>
+
+            <!-- 45° angle callout (clear of edges) -->
+            <path d="M119,58 L131,58 A12,12 0 0 0 127.5,49.5" fill="none" stroke="#16a34a" stroke-width="1.2"/>
+            <text x="150" y="72" text-anchor="middle" font-size="9.8" font-weight="600" fill="#16a34a">45° self-supporting roof</text>
+
+            <!-- Apex bridge callout -->
+            <line x1="150" y1="27.5" x2="150" y2="16" stroke="#16a34a" stroke-width="1" stroke-dasharray="2 2"/>
+            <text x="150" y="13" text-anchor="middle" font-size="9.5" font-weight="600" fill="#16a34a">14 mm inner bridge · 3.0 mm flat top</text>
+
+            <!-- Total height dim on right -->
+            <line x1="224" y1="24" x2="224" y2="184" stroke="currentColor" stroke-opacity="0.6" stroke-width="1"/>
+            <line x1="219" y1="24" x2="229" y2="24" stroke="currentColor" stroke-opacity="0.4" stroke-width="0.9"/>
+            <line x1="219" y1="184" x2="229" y2="184" stroke="currentColor" stroke-opacity="0.4" stroke-width="0.9"/>
+            <text x="234" y="106" font-size="10" font-family="ui-monospace, monospace" fill="currentColor" id="svg-z-h">222.8 mm</text>
+
+            <!-- Wall thickness callout left -->
+            <line x1="88" y1="100" x2="109" y2="100" stroke="#2563eb" stroke-width="1"/>
+            <text x="84" y="103" text-anchor="end" font-size="9.5" font-family="ui-monospace, monospace" fill="#2563eb">3.0 mm wall</text>
+
+            <!-- Base floor note -->
+            <line x1="208" y1="182" x2="232" y2="173" stroke="currentColor" stroke-opacity="0.55" stroke-width="0.9"/>
+            <text x="235" y="175" font-size="9.5" font-family="ui-monospace, monospace" fill="currentColor">3.2 mm floor</text>
+
+            <text x="160" y="198" text-anchor="middle" font-size="9.8" fill="currentColor" opacity="0.68">
+              Prints cleanly upright at 0% infill with 6 wall loops (no sagging)
+            </text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  const PARAMS = {
+    sides: 6,
+    podRimD: 51.5,
+    podNeckD: 45.0,
+    podTipD: 37.0,
+    podDepth: 44.5,
+    channelW: 53.0,
+    lipOpening: 46.2,
+    railWall: 3.2,
+    slotDepth: 3.5,
+    lipT: 3.0,
+    hexSide: 62.5,
+    coreWall: 3.0,
+    baseH: 10.0,
+    baseFloor: 3.2,
+    topThick: 3.0,
+    innerBridgeAp: 7.0,
+    slotFloorZ: 12.0,
+    podPitch: 52.2,
+    topClear: 2.0,
+    baseD: 152.0,
+    rows: 4
+  };
+
+  function getDerived() {
+    const apothem = PARAMS.hexSide * Math.sqrt(3) / 2;
+    const innerApothem = apothem - PARAMS.coreWall;
+    const stackH = PARAMS.rows * PARAMS.podPitch;
+    const towerH = PARAMS.slotFloorZ + stackH + PARAMS.topClear;
+    const taperRise = innerApothem - PARAMS.innerBridgeAp;
+    const taperStartZ = towerH - PARAMS.topThick - taperRise;
+    const railOuterW = PARAMS.channelW + 2 * PARAMS.railWall;
+    const railProj = PARAMS.slotDepth + PARAMS.lipT;
+    const railFrontR = apothem + railProj;
+    const podTipR = apothem + 0.6 + PARAMS.podDepth;
+    return { apothem, innerApothem, stackH, towerH, taperRise, taperStartZ, railOuterW, railProj, railFrontR, podTipR };
+  }
+
+  const state = {
+    unit: 'mm',
+    podsMode: 'photo',
+    halfSection: false,
+    colorKey: 'charcoal',
+    showDims: true,
+    autoSpin: false,
+    yaw: 0.36,
+    pitch: 0.32,
+    targetYaw: 0.36,
+    targetPitch: 0.32,
+    dist: 615,
+    targetDist: 615,
+    dropAnim: null
+  };
+
+  const COLORS = {
+    charcoal: { holder: [0.27, 0.29, 0.34] },
+    cream:    { holder: [0.89, 0.86, 0.80] },
+    pink:     { holder: [0.85, 0.60, 0.66] },
+    sage:     { holder: [0.54, 0.64, 0.57] },
+    espresso: { holder: [0.36, 0.26, 0.22] }
+  };
+
+  const POD_PALETTE = [
+    [0.78, 0.58, 0.42],
+    [0.92, 0.90, 0.85],
+    [0.42, 0.58, 0.72],
+    [0.54, 0.36, 0.26],
+    [0.86, 0.70, 0.50],
+    [0.92, 0.90, 0.85]
+  ];
+
+  function fmt(mm) { return state.unit === 'in' ? (mm / 25.4).toFixed(2) + ' in' : mm.toFixed(1) + ' mm'; }
+  function updateReadouts() {
+    const d = getDerived();
+    document.getElementById('spec-height').textContent = fmt(d.towerH);
+    document.getElementById('svg-z-h').textContent = fmt(d.towerH);
+    document.getElementById('spec-diam').textContent =
+      state.unit === 'in'
+        ? `${(PARAMS.baseD/25.4).toFixed(2)} / ${(d.podTipR*2/25.4).toFixed(2)} in`
+        : `${PARAMS.baseD.toFixed(0)} / ${(d.podTipR*2).toFixed(0)} mm`;
+  }
+
+  function mat4Identity() { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); }
+  function mat4Perspective(fovy, aspect, near, far) {
+    const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+    const out = new Float32Array(16);
+    out[0]=f/aspect; out[5]=f; out[10]=(far+near)*nf; out[11]=-1; out[14]=2*far*near*nf;
+    return out;
+  }
+  function mat4LookAt(eye, center, up) {
+    let zx=eye[0]-center[0], zy=eye[1]-center[1], zz=eye[2]-center[2];
+    let len=Math.hypot(zx,zy,zz)||1; zx/=len; zy/=len; zz/=len;
+    let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+    len=Math.hypot(xx,xy,xz)||1; xx/=len; xy/=len; xz/=len;
+    let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+    return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+      -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1]);
+  }
+  function mat4Mul(a, b) {
+    const out = new Float32Array(16);
+    for (let c=0; c<4; c++) for (let r=0; r<4; r++)
+      out[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    return out;
+  }
+  function projectPoint(p, vp, w, h) {
+    const x=vp[0]*p[0]+vp[4]*p[1]+vp[8]*p[2]+vp[12];
+    const y=vp[1]*p[0]+vp[5]*p[1]+vp[9]*p[2]+vp[13];
+    const z=vp[2]*p[0]+vp[6]*p[1]+vp[10]*p[2]+vp[14];
+    const cw=vp[3]*p[0]+vp[7]*p[1]+vp[11]*p[2]+vp[15];
+    if (cw <= 0.001) return null;
+    return [(x/cw*0.5+0.5)*w, (0.5-y/cw*0.5)*h, z/cw];
+  }
+
+  class MeshBuilder {
+    constructor() { this.pos = []; this.norm = []; this.idx = []; this.col = []; }
+    addTri(a, b, c, color, na, nb, nc) {
+      const base = this.pos.length / 3;
+      this.pos.push(...a, ...b, ...c);
+      if (!na) {
+        const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2];
+        const vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
+        let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+        const l=Math.hypot(nx,ny,nz)||1; nx/=l; ny/=l; nz/=l;
+        this.norm.push(nx,ny,nz, nx,ny,nz, nx,ny,nz);
+      } else {
+        this.norm.push(...na, ...nb, ...nc);
+      }
+      const cc = color || [1,1,1];
+      this.col.push(...cc, ...cc, ...cc);
+      this.idx.push(base, base+1, base+2);
+    }
+    addQuad(a, b, c, d, color, na, nb, nc, nd) {
+      this.addTri(a,b,c,color,na,nb,nc);
+      this.addTri(a,c,d,color,na,nc,nd);
+    }
+    // Extrude a closed 2D rounded profile [x, z] along Y from y0 to y1 with smooth vertex normals on curved corners
+    addExtrudedProfile(pts, y0, y1, xf, color) {
+      const n = pts.length;
+      const p = (x,y,z) => xf ? xf([x,y,z]) : [x,y,z];
+      // Side quads
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        const [x0, z0] = pts[i], [x1, z1] = pts[j];
+        this.addQuad(p(x0,y0,z0), p(x1,y0,z1), p(x1,y1,z1), p(x0,y1,z0), color);
+      }
+      // Caps via fan from centroid
+      let cx=0, cz=0;
+      for (const [x, z] of pts) { cx+=x; cz+=z; }
+      cx/=n; cz/=n;
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        const [x0, z0] = pts[i], [x1, z1] = pts[j];
+        this.addTri(p(cx,y1,cz), p(x1,y1,z1), p(x0,y1,z0), color);
+        this.addTri(p(cx,y0,cz), p(x0,y0,z0), p(x1,y0,z1), color);
+      }
+    }
+    addLathe(profile, segs, startAng, endAng, xf, color) {
+      const full = Math.abs(endAng - startAng - Math.PI * 2) < 1e-4;
+      const rings = profile.map(([r, y]) => {
+        const ring = [];
+        for (let s = 0; s <= segs; s++) {
+          const ang = startAng + (s / segs) * (endAng - startAng);
+          ring.push({ pt: [r*Math.cos(ang), y, r*Math.sin(ang)], ca: Math.cos(ang), sa: Math.sin(ang) });
+        }
+        return ring;
+      });
+      for (let i = 0; i < profile.length - 1; i++) {
+        const [r0, y0] = profile[i], [r1, y1] = profile[i+1];
+        const dr = r1-r0, dy = y1-y0, len = Math.hypot(dr, dy) || 1;
+        const nr = dy/len, ny = -dr/len;
+        for (let s = 0; s < segs; s++) {
+          const a=rings[i][s], b=rings[i][s+1], c=rings[i+1][s+1], d=rings[i+1][s];
+          const na=[nr*a.ca, ny, nr*a.sa], nb=[nr*b.ca, ny, nr*b.sa];
+          this.addQuad(
+            xf?xf(a.pt):a.pt, xf?xf(d.pt):d.pt, xf?xf(c.pt):c.pt, xf?xf(b.pt):b.pt,
+            color,
+            xf?xf(na):na, xf?xf(na):na, xf?xf(nb):nb, xf?xf(nb):nb
+          );
+        }
+      }
+      return full;
+    }
+    addBox(x0,y0,z0,x1,y1,z1,xf,color) {
+      const p=(x,y,z)=>xf?xf([x,y,z]):[x,y,z];
+      const v000=p(x0,y0,z0), v100=p(x1,y0,z0), v110=p(x1,y1,z0), v010=p(x0,y1,z0);
+      const v001=p(x0,y0,z1), v101=p(x1,y0,z1), v111=p(x1,y1,z1), v011=p(x0,y1,z1);
+      this.addQuad(v001,v101,v111,v011,color); this.addQuad(v100,v000,v010,v110,color);
+      this.addQuad(v101,v100,v110,v111,color); this.addQuad(v000,v001,v011,v010,color);
+      this.addQuad(v011,v111,v110,v010,color); this.addQuad(v000,v100,v101,v001,color);
+    }
+    addTaperedLip(xO0,xI0,xO1,xI1,y0,y1,z0,z1,xf,color) {
+      const p=(x,y,z)=>xf?xf([x,y,z]):[x,y,z];
+      const v000=p(xO0,y0,z0), v100=p(xI0,y0,z0), v110=p(xI1,y1,z0), v010=p(xO1,y1,z0);
+      const v001=p(xO0,y0,z1), v101=p(xI0,y0,z1), v111=p(xI1,y1,z1), v011=p(xO1,y1,z1);
+      this.addQuad(v001,v101,v111,v011,color); this.addQuad(v100,v000,v010,v110,color);
+      this.addQuad(v101,v100,v110,v111,color); this.addQuad(v000,v001,v011,v010,color);
+      this.addQuad(v011,v111,v110,v010,color); this.addQuad(v000,v100,v101,v001,color);
+    }
+  }
+
+  // Smooth rounded L-rail cross-section points (left rail, CCW in X-Z plane)
+  function leftRailProfile(outerHalf, chHalf, lipHalf, zBack, zSlotFront, zLipFront, rOut, rIn) {
+    const pts = [];
+    // Back edge
+    pts.push([-outerHalf, zBack]);
+    pts.push([-chHalf, zBack]);
+    // Inner slot corner up to retaining lip underside
+    pts.push([-chHalf, zSlotFront]);
+    pts.push([-lipHalf - rIn, zSlotFront]);
+    // Soft inner lip front rounded corner (quarter arc)
+    for (let k = 0; k <= 3; k++) {
+      const a = -Math.PI / 2 + (k / 3) * (Math.PI / 2);
+      pts.push([-lipHalf - rIn + Math.cos(a) * rIn, zSlotFront + rIn + Math.sin(a) * rIn]);
+    }
+    for (let k = 0; k <= 3; k++) {
+      const a = (k / 3) * (Math.PI / 2);
+      pts.push([-lipHalf - rIn + Math.cos(a) * rIn, zLipFront - rIn + Math.sin(a) * rIn]);
+    }
+    // Front edge over to smooth outer rounded corner (R=2.2mm!)
+    pts.push([-outerHalf + rOut, zLipFront]);
+    for (let k = 0; k <= 5; k++) {
+      const a = Math.PI / 2 + (k / 5) * (Math.PI / 2);
+      pts.push([-outerHalf + rOut + Math.cos(a) * rOut, zLipFront - rOut + Math.sin(a) * rOut]);
+    }
+    return pts;
+  }
+
+  function buildHolderMesh(isSection) {
+    const d = getDerived();
+    const mb = new MeshBuilder();
+    const baseCol = COLORS[state.colorKey].holder;
+    const cutCol = [0.22, 0.56, 0.92]; // crisp blue highlight for sliced wall faces in cutaway!
+    const rB = PARAMS.baseD / 2;
+
+    // Smoothly filleted circular pedestal base profile (foot chamfer + R5.0 rounded shoulder!)
+    const baseProf = [
+      [0.01, 0],
+      [rB - 1.5, 0],
+      [rB, 1.5],
+      [rB, 4.6],
+      [rB - 0.6, 6.2],
+      [rB - 1.9, 7.8],
+      [rB - 3.6, 9.1],
+      [rB - 5.5, 9.8],
+      [rB - 7.0, PARAMS.baseH],
+      [0.01, PARAMS.baseH]
+    ];
+
+    if (!isSection) {
+      // Closed full 360° exterior model with chamfered top flat cap
+      mb.addLathe(baseProf, 72, 0, Math.PI * 2, null, baseCol);
+
+      const hexTop = PARAMS.hexSide;
+      const topBev = 2.0;
+      const rBev = hexTop - topBev / (Math.sqrt(3) / 2);
+      const v0=[], v1=[], v2=[];
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const c=Math.cos(a), s=Math.sin(a);
+        v0.push([c*hexTop, PARAMS.baseH, s*hexTop]);
+        v1.push([c*hexTop, d.towerH - topBev, s*hexTop]);
+        v2.push([c*rBev, d.towerH, s*rBev]);
+      }
+      for (let i = 0; i < 6; i++) {
+        const j = (i + 1) % 6;
+        mb.addQuad(v0[j], v0[i], v1[i], v1[j], baseCol);
+        mb.addQuad(v1[j], v1[i], v2[i], v2[j], baseCol);
+        mb.addTri([0, d.towerH, 0], v2[j], v2[i], baseCol);
+      }
+    } else {
+      // TRUE HALF-SECTION CUTAWAY (cuts along plane Z = 0, keeping Z <= 0 rear half!)
+      // Reveals: 3.2mm solid floor, 3.0mm vertical hollow walls, 45° self-supporting tapered ceiling, 14mm flat apex, 3.0mm closed top!
+      // Lathe angles in our math: x=r cos(ang), z=r sin(ang). Rear half is z <= 0 => ang in [PI, 2*PI]!
+      mb.addLathe(baseProf.slice(0, -1), 40, Math.PI, Math.PI * 2, null, baseCol);
+
+      // Cut plane cap on base floor (z = 0, facing +Z)
+      mb.addQuad([-rB+1.5, 0, 0], [rB-1.5, 0, 0], [rB-1.5, PARAMS.baseFloor, 0], [-rB+1.5, PARAMS.baseFloor, 0], cutCol);
+      // Hollow base lip cut caps (left & right wings from baseFloor to baseH)
+      const inAp = d.innerApothem;
+      mb.addQuad([-rB, PARAMS.baseFloor, 0], [-inAp, PARAMS.baseFloor, 0], [-inAp, PARAMS.baseH, 0], [-rB+5.5, PARAMS.baseH, 0], cutCol);
+      mb.addQuad([inAp, PARAMS.baseFloor, 0], [rB, PARAMS.baseFloor, 0], [rB-5.5, PARAMS.baseH, 0], [inAp, PARAMS.baseH, 0], cutCol);
+
+      // Inner rear half of hexagonal cavity (outer & inner vertices for ang in [PI, 2*PI], i.e. 4 back vertices!)
+      const outA = [Math.PI, 4*Math.PI/3, 5*Math.PI/3, 2*Math.PI]; // left -> back-left -> back-right -> right
+      const topBev = 2.0;
+      const rOut = PARAMS.hexSide;
+      const rOutBev = rOut - topBev / (Math.sqrt(3) / 2);
+      const rIn = d.innerApothem / (Math.sqrt(3) / 2);
+      const rApex = PARAMS.innerBridgeAp / (Math.sqrt(3) / 2);
+      const yFl = PARAMS.baseFloor, yTp = d.taperStartZ, yCe = d.towerH - PARAMS.topThick, yTop = d.towerH;
+
+      // Exact wall thickness on Z=0 cut plane (x = ±rOut at vertices!)
+      const outPts = outA.map(a => [Math.cos(a), Math.sin(a)]);
+      for (let i = 0; i < 3; i++) {
+        const [x0,z0]=outPts[i], [x1,z1]=outPts[i+1];
+        // Outer wall (rear)
+        mb.addQuad([x0*rOut, PARAMS.baseH, z0*rOut], [x1*rOut, PARAMS.baseH, z1*rOut], [x1*rOut, yTop-topBev, z1*rOut], [x0*rOut, yTop-topBev, z0*rOut], baseCol);
+        // Outer top chamfer
+        mb.addQuad([x0*rOut, yTop-topBev, z0*rOut], [x1*rOut, yTop-topBev, z1*rOut], [x1*rOutBev, yTop, z1*rOutBev], [x0*rOutBev, yTop, z0*rOutBev], baseCol);
+        // Outer flat top (half-hex)
+        mb.addTri([0, yTop, 0], [x1*rOutBev, yTop, z1*rOutBev], [x0*rOutBev, yTop, z0*rOutBev], baseCol);
+
+        // Inner vertical cavity wall (facing center/front)
+        mb.addQuad([x1*rIn, yFl, z1*rIn], [x0*rIn, yFl, z0*rIn], [x0*rIn, yTp, z0*rIn], [x1*rIn, yTp, z1*rIn], baseCol);
+        // Inner 45° self-supporting tapered ceiling! (lit clearly so user sees the 45° angle)
+        mb.addQuad([x1*rIn, yTp, z1*rIn], [x0*rIn, yTp, z0*rIn], [x0*rApex, yCe, z0*rApex], [x1*rApex, yCe, z1*rApex], [0.42, 0.72, 0.56]);
+        // Small 14mm flat inner apex bridge ceiling
+        mb.addTri([0, yCe, 0], [x0*rApex, yCe, z0*rApex], [x1*rApex, yCe, z1*rApex], [0.42, 0.72, 0.56]);
+        // Inner bottom floor (half-hex at z=yFl)
+        mb.addTri([0, yFl, 0], [x1*rIn, yFl, z1*rIn], [x0*rIn, yFl, z0*rIn], baseCol);
+      }
+
+      // Blue cross-section cut faces on Z = 0 plane (left wall + right wall + roof slab!)
+      for (const sgn of [-1, 1]) {
+        const xO = sgn * rOut, xOB = sgn * rOutBev, xI = sgn * rIn, xA = sgn * rApex;
+        if (sgn < 0) {
+          // Left side wall (facing +Z)
+          mb.addQuad([xO, yFl, 0], [xI, yFl, 0], [xI, yTp, 0], [xO, yTp, 0], cutCol);
+          // Left roof wedge (facing +Z)
+          mb.addQuad([xO, yTp, 0], [xI, yTp, 0], [xA, yCe, 0], [xO, yTop-topBev, 0], cutCol);
+          mb.addQuad([xO, yTop-topBev, 0], [xA, yCe, 0], [0, yCe, 0], [xOB, yTop, 0], cutCol);
+          mb.addTri([0, yCe, 0], [0, yTop, 0], [xOB, yTop, 0], cutCol);
+        } else {
+          // Right side wall (facing +Z)
+          mb.addQuad([xI, yFl, 0], [xO, yFl, 0], [xO, yTp, 0], [xI, yTp, 0], cutCol);
+          // Right roof wedge
+          mb.addQuad([xI, yTp, 0], [xO, yTp, 0], [xO, yTop-topBev, 0], [xA, yCe, 0], cutCol);
+          mb.addQuad([xA, yCe, 0], [xO, yTop-topBev, 0], [xOB, yTop, 0], [0, yCe, 0], cutCol);
+          mb.addTri([0, yCe, 0], [xOB, yTop, 0], [0, yTop, 0], cutCol);
+        }
+      }
+    }
+
+    // Add smoothly rounded vertical L-rails on visible faces (all 6 normally, rear 3 in section view)
+    const chHalf = PARAMS.channelW / 2;
+    const lipHalf = PARAMS.lipOpening / 2;
+    const outerHalf = d.railOuterW / 2;
+    const zBack = d.apothem - 0.8;
+    const zSlotFront = d.apothem + PARAMS.slotDepth;
+    const zLipFront = zSlotFront + PARAMS.lipT;
+    const flareH = 8.0;
+    const flareOpenHalf = lipHalf + 3.0;
+    const leftPts = leftRailProfile(outerHalf, chHalf, lipHalf, zBack, zSlotFront, zLipFront, 2.2, 0.8);
+    const rightPts = leftPts.map(([x, z]) => [-x, z]).reverse();
+
+    const faceIndices = isSection ? [2, 3, 4] : [0, 1, 2, 3, 4, 5];
+    for (const i of faceIndices) {
+      const phi = Math.PI / 2 - i * Math.PI / 3;
+      const cp = Math.cos(phi), sp = Math.sin(phi);
+      const xf = ([x, y, z]) => [x * sp + z * cp, y, -x * cp + z * sp];
+
+      // Solid rounded bottom stop plinth
+      mb.addBox(-outerHalf + 1.0, PARAMS.baseH - 0.2, zBack, outerHalf - 1.0, PARAMS.slotFloorZ, zLipFront - 0.6, xf, baseCol);
+      mb.addBox(-chHalf, PARAMS.slotFloorZ - 2.0, zSlotFront, chHalf, PARAMS.slotFloorZ + 0.2, zLipFront - 0.2, xf, baseCol);
+
+      // Continuous rounded vertical rail profiles from bottom stop to top edge (zero step!)
+      mb.addExtrudedProfile(leftPts, PARAMS.slotFloorZ, d.towerH - flareH, xf, baseCol);
+      mb.addExtrudedProfile(rightPts, PARAMS.slotFloorZ, d.towerH - flareH, xf, baseCol);
+      const leftTopPts = leftRailProfile(outerHalf, chHalf, lipHalf + 3.0, zBack, zSlotFront, zLipFront, 2.2, 0.8);
+      const rightTopPts = leftTopPts.map(([x, z]) => [-x, z]).reverse();
+      // Blend smoothly from lower profile to flared top mouth in 4 segments
+      const steps = 4;
+      for (let s = 0; s < steps; s++) {
+        const t0 = s / steps, t1 = (s + 1) / steps;
+        const y0 = d.towerH - flareH + t0 * flareH;
+        const y1 = d.towerH - flareH + t1 * flareH;
+        const midLip = lipHalf + ((t0 + t1) / 2) * 3.0;
+        const lS = leftRailProfile(outerHalf, chHalf, midLip, zBack, zSlotFront, zLipFront, 2.2, 0.8);
+        const rS = lS.map(([x, z]) => [-x, z]).reverse();
+        mb.addExtrudedProfile(lS, y0, y1, xf, baseCol);
+        mb.addExtrudedProfile(rS, y0, y1, xf, baseCol);
+      }
+    }
+    return mb;
+  }
+
+  function buildCapsuleMesh() {
+    const mb = new MeshBuilder();
+    const rimR = PARAMS.podRimD / 2, neckR = PARAMS.podNeckD / 2, tipR = PARAMS.podTipD / 2, D = PARAMS.podDepth;
+    const prof = [
+      [0.01,0], [rimR-0.5,0], [rimR,0.4], [rimR,1.5], [rimR-0.5,1.9],
+      [neckR+0.8,2.5], [neckR,4.0], [tipR+0.8,D-3.0], [tipR,D-1.2], [tipR-1.5,D], [0.01,D]
+    ];
+    const xf = ([x,y,z]) => [x,-z,y];
+    mb.addLathe(prof, 32, 0, Math.PI * 2, xf, [1,1,1]);
+    return mb;
+  }
+
+  const glCanvas = document.getElementById('gl-canvas');
+  const hudCanvas = document.getElementById('hud-canvas');
+  const hudCtx = hudCanvas.getContext('2d');
+  const gl = glCanvas.getContext('webgl', { antialias: true, alpha: true }) ||
+             glCanvas.getContext('experimental-webgl', { antialias: true, alpha: true });
+
+  let program = null, locs = {};
+  let holderBuffers = null, podBuffers = null, shadowBuffers = null;
+  let holderMeshCPU = buildHolderMesh(false);
+  let podMeshCPU = buildCapsuleMesh();
+  let glReady = false;
+
+  if (gl) {
+    try {
+      const vsSrc = `
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        attribute vec3 aCol;
+        uniform mat4 uMVP;
+        uniform mat4 uModel;
+        varying vec3 vNorm;
+        varying vec3 vWorldPos;
+        varying vec3 vCol;
+        void main() {
+          vec4 wp = uModel * vec4(aPos, 1.0);
+          vWorldPos = wp.xyz;
+          vNorm = mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz) * aNorm;
+          vCol = aCol;
+          gl_Position = uMVP * wp;
+        }
+      `;
+      const fsSrc = `
+        precision mediump float;
+        varying vec3 vNorm;
+        varying vec3 vWorldPos;
+        varying vec3 vCol;
+        uniform vec3 uColor;
+        uniform float uUseVertCol;
+        uniform vec3 uCamPos;
+        uniform float uMetal;
+        uniform float uIsShadow;
+        void main() {
+          if (uIsShadow > 0.5) {
+            float r = length(vWorldPos.xz) / 118.0;
+            float a = smoothstep(1.0, 0.22, r) * 0.20;
+            gl_FragColor = vec4(0.0, 0.0, 0.0, a);
+            return;
+          }
+          vec3 base = mix(uColor, vCol, uUseVertCol);
+          vec3 N = normalize(vNorm);
+          vec3 V = normalize(uCamPos - vWorldPos);
+          vec3 L1 = normalize(vec3(0.55, 0.80, 0.62));
+          vec3 L2 = normalize(vec3(-0.72, 0.35, -0.22));
+          vec3 L3 = normalize(vec3(-0.18, 0.42, -0.88));
+          float d1 = max(dot(N, L1), 0.0);
+          float d2 = max(dot(N, L2), 0.0);
+          float d3 = max(dot(N, L3), 0.0);
+          float hemi = 0.5 + 0.5 * N.y;
+          vec3 ambient = base * mix(0.32, 0.46, hemi);
+          float ao = mix(0.86, 1.0, clamp(vWorldPos.y / 44.0, 0.0, 1.0));
+          vec3 H1 = normalize(L1 + V);
+          float spec1 = pow(max(dot(N, H1), 0.0), mix(24.0, 56.0, uMetal)) * mix(0.14, 0.36, uMetal);
+          vec3 H3 = normalize(L3 + V);
+          float spec3 = pow(max(dot(N, H3), 0.0), 26.0) * 0.12;
+          vec3 diffuse = base * (d1 * 0.66 + d2 * 0.26 + d3 * 0.14);
+          gl_FragColor = vec4((ambient + diffuse) * ao + vec3(1.0, 0.98, 0.96) * spec1 + vec3(0.86, 0.92, 1.0) * spec3, 1.0);
+        }
+      `;
+      const compile = (type, src) => {
+        const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+        return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+      };
+      const vs = compile(gl.VERTEX_SHADER, vsSrc), fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+      if (vs && fs) {
+        program = gl.createProgram();
+        gl.attachShader(program, vs); gl.attachShader(program, fs); gl.linkProgram(program);
+        if (gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          gl.useProgram(program);
+          locs = {
+            aPos: gl.getAttribLocation(program, 'aPos'),
+            aNorm: gl.getAttribLocation(program, 'aNorm'),
+            aCol: gl.getAttribLocation(program, 'aCol'),
+            uMVP: gl.getUniformLocation(program, 'uMVP'),
+            uModel: gl.getUniformLocation(program, 'uModel'),
+            uColor: gl.getUniformLocation(program, 'uColor'),
+            uUseVertCol: gl.getUniformLocation(program, 'uUseVertCol'),
+            uCamPos: gl.getUniformLocation(program, 'uCamPos'),
+            uMetal: gl.getUniformLocation(program, 'uMetal'),
+            uIsShadow: gl.getUniformLocation(program, 'uIsShadow')
+          };
+          const upload = (mb) => {
+            const mk = (target, arr) => { const b=gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, arr, gl.STATIC_DRAW); return b; };
+            return {
+              posBuf: mk(gl.ARRAY_BUFFER, new Float32Array(mb.pos)),
+              normBuf: mk(gl.ARRAY_BUFFER, new Float32Array(mb.norm)),
+              colBuf: mk(gl.ARRAY_BUFFER, new Float32Array(mb.col)),
+              idxBuf: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(mb.idx)),
+              count: mb.idx.length
+            };
+          };
+          window.rebuildHolder = () => { holderMeshCPU = buildHolderMesh(state.halfSection); holderBuffers = upload(holderMeshCPU); };
+          holderBuffers = upload(holderMeshCPU);
+          podBuffers = upload(podMeshCPU);
+          const shMB = new MeshBuilder();
+          shMB.addQuad([-122,-0.3,-122],[122,-0.3,-122],[122,-0.3,122],[-122,-0.3,122],[0,0,0]);
+          shadowBuffers = upload(shMB);
+          glReady = true;
+        }
+      }
+    } catch (e) { glReady = false; }
+  }
+  if (!glReady) {
+    document.getElementById('webgl-badge').classList.remove('hidden');
+    window.rebuildHolder = () => { holderMeshCPU = buildHolderMesh(state.halfSection); };
+  }
+
+  function makeFacePodModel(faceIdx, yPos) {
+    const d = getDerived();
+    const phi = Math.PI / 2 - faceIdx * Math.PI / 3;
+    const cp = Math.cos(phi), sp = Math.sin(phi), r = d.apothem + 0.5;
+    return new Float32Array([sp,0,-cp,0, 0,1,0,0, cp,0,sp,0, r*cp, yPos, r*sp, 1]);
+  }
+
+  function getPodLayout() {
+    if (state.halfSection || state.podsMode === 'empty') return [];
+    const list = [];
+    for (let f = 0; f < 6; f++) {
+      const slots = state.podsMode === 'full' ? [0,1,2,3] : (f === 0 ? [0,1] : [0,1,2,3]);
+      slots.forEach(r => list.push({ f, r, y: PARAMS.slotFloorZ + (r + 0.5) * PARAMS.podPitch, color: POD_PALETTE[f] }));
+    }
+    return list;
+  }
+
+  function renderSoftware3D(ctx, vp, eye, w, h) {
+    ctx.clearRect(0, 0, w, h);
+    const l1n=Math.hypot(0.55,0.8,0.62), lx=0.55/l1n, ly=0.8/l1n, lz=0.62/l1n;
+    const tris = [];
+    const pushMesh = (mesh, m, overrideCol, metal) => {
+      const pos=mesh.pos, idx=mesh.idx, colArr=mesh.col;
+      const xf=(x,y,z)=>m?[m[0]*x+m[4]*y+m[8]*z+m[12], m[1]*x+m[5]*y+m[9]*z+m[13], m[2]*x+m[6]*y+m[10]*z+m[14]]:[x,y,z];
+      for (let i=0; i<idx.length; i+=3) {
+        const i0=idx[i]*3, i1=idx[i+1]*3, i2=idx[i+2]*3;
+        const a=xf(pos[i0],pos[i0+1],pos[i0+2]), b=xf(pos[i1],pos[i1+1],pos[i1+2]), c=xf(pos[i2],pos[i2+1],pos[i2+2]);
+        const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2], vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
+        let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+        const nl=Math.hypot(nx,ny,nz); if (nl<1e-6) continue; nx/=nl; ny/=nl; nz/=nl;
+        const cx=(a[0]+b[0]+c[0])/3, cy=(a[1]+b[1]+c[1])/3, cz=(a[2]+b[2]+c[2])/3;
+        if (nx*(eye[0]-cx)+ny*(eye[1]-cy)+nz*(eye[2]-cz) <= 0) continue;
+        const pa=projectPoint(a,vp,w,h), pb=projectPoint(b,vp,w,h), pc=projectPoint(c,vp,w,h);
+        if (!pa||!pb||!pc) continue;
+        const col = overrideCol || [colArr[i0], colArr[i0+1], colArr[i0+2]];
+        const diff=Math.max(0, nx*lx+ny*ly+nz*lz), shade=0.35+0.14*(0.5+0.5*ny)+diff*0.56;
+        const r=Math.min(255,Math.round(col[0]*255*shade+metal*18*diff*diff));
+        const g=Math.min(255,Math.round(col[1]*255*shade+metal*18*diff*diff));
+        const bl=Math.min(255,Math.round(col[2]*255*shade+metal*20*diff*diff));
+        tris.push({ pa, pb, pc, depth:(pa[2]+pb[2]+pc[2])/3, fill:`rgb(${r},${g},${bl})` });
+      }
+    };
+    pushMesh(holderMeshCPU, null, null, 0.1);
+    for (const p of getPodLayout()) pushMesh(podMeshCPU, makeFacePodModel(p.f, p.y), p.color, 0.5);
+    tris.sort((a,b)=>b.depth-a.depth);
+    for (const t of tris) {
+      ctx.fillStyle=t.fill; ctx.strokeStyle=t.fill; ctx.lineWidth=0.5;
+      ctx.beginPath(); ctx.moveTo(t.pa[0],t.pa[1]); ctx.lineTo(t.pb[0],t.pb[1]); ctx.lineTo(t.pc[0],t.pc[1]); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+  }
+
+  function bindAndDraw(buf, model, color, useVertCol, metal, isShadow, vp) {
+    const setAttr = (loc, b) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(loc); };
+    setAttr(locs.aPos, buf.posBuf);
+    setAttr(locs.aNorm, buf.normBuf);
+    setAttr(locs.aCol, buf.colBuf);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.idxBuf);
+    gl.uniformMatrix4fv(locs.uMVP, false, vp);
+    gl.uniformMatrix4fv(locs.uModel, false, model);
+    gl.uniform3fv(locs.uColor, color);
+    gl.uniform1f(locs.uUseVertCol, useVertCol ? 1.0 : 0.0);
+    gl.uniform1f(locs.uMetal, metal);
+    gl.uniform1f(locs.uIsShadow, isShadow ? 1.0 : 0.0);
+    gl.drawElements(gl.TRIANGLES, buf.count, gl.UNSIGNED_SHORT, 0);
+  }
+
+  function drawHUD(vp, w, h, clearFirst) {
+    if (clearFirst) hudCtx.clearRect(0, 0, w, h);
+    if (!state.showDims) return;
+    const d = getDerived();
+    const isLight = document.documentElement.classList.contains('light');
+    const ink = isLight ? 'rgba(24,24,27,0.9)' : 'rgba(244,244,245,0.92)';
+    const lineCol = isLight ? 'rgba(24,24,27,0.45)' : 'rgba(244,244,245,0.45)';
+    const bgCol = isLight ? 'rgba(255,255,255,0.94)' : 'rgba(24,24,27,0.88)';
+    const drawDim = (p1, p2, label, off=[0,0], col=null) => {
+      const a=projectPoint(p1,vp,w,h), b=projectPoint(p2,vp,w,h);
+      if (!a||!b) return;
+      hudCtx.save();
+      hudCtx.strokeStyle = col || lineCol; hudCtx.lineWidth = 1.25;
+      hudCtx.beginPath(); hudCtx.moveTo(a[0],a[1]); hudCtx.lineTo(b[0],b[1]); hudCtx.stroke();
+      for (const pt of [a,b]) { hudCtx.fillStyle = col || ink; hudCtx.beginPath(); hudCtx.arc(pt[0],pt[1],2.5,0,Math.PI*2); hudCtx.fill(); }
+      const mx=(a[0]+b[0])/2+off[0], my=(a[1]+b[1])/2+off[1];
+      hudCtx.font = '600 11px ui-monospace, SFMono-Regular, monospace';
+      const tw = hudCtx.measureText(label).width;
+      hudCtx.fillStyle = bgCol;
+      hudCtx.beginPath(); hudCtx.roundRect(mx-tw/2-5, my-9, tw+10, 18, 4); hudCtx.fill();
+      hudCtx.strokeStyle = col || lineCol; hudCtx.lineWidth = 0.85; hudCtx.stroke();
+      hudCtx.fillStyle = col || ink; hudCtx.textAlign='center'; hudCtx.textBaseline='middle';
+      hudCtx.fillText(label, mx, my+0.5);
+      hudCtx.restore();
+    };
+    const sideX = d.podTipR + 16;
+    if (state.halfSection) {
+      drawDim([0, d.taperStartZ, 0], [0, d.towerH - PARAMS.topThick, 0], '45° hollow roof (0% infill)', [0, 0], '#16a34a');
+      drawDim([-d.innerApothem, 96, 0], [d.innerApothem, 96, 0], `Hollow ${fmt(d.innerApothem * 2)}`, [0, 0], '#2563eb');
+      drawDim([78, 0, 0], [78, d.towerH, 0], `H ${fmt(d.towerH)}`, [26, 0]);
+    } else {
+      drawDim([sideX, 0, 0], [sideX, d.towerH, 0], `H ${fmt(d.towerH)}`, [8, 0]);
+      drawDim([-PARAMS.baseD/2, 0, PARAMS.baseD/2+14], [PARAMS.baseD/2, 0, PARAMS.baseD/2+14], `Base Ø${fmt(PARAMS.baseD)}`, [0, 8]);
+    }
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = glCanvas.getBoundingClientRect();
+    const w = Math.max(1, Math.floor(rect.width * dpr)), h = Math.max(1, Math.floor(rect.height * dpr));
+    if (glCanvas.width !== w || glCanvas.height !== h) {
+      glCanvas.width = w; glCanvas.height = h; hudCanvas.width = w; hudCanvas.height = h;
+      if (glReady) gl.viewport(0, 0, w, h);
+    }
+    hudCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { cssW: rect.width, cssH: rect.height };
+  }
+
+  let lastTime = performance.now();
+  function render(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    if (state.autoSpin) state.targetYaw += dt * 0.45;
+    state.yaw += (state.targetYaw - state.yaw) * Math.min(1, dt * 10);
+    state.pitch += (state.targetPitch - state.pitch) * Math.min(1, dt * 10);
+    state.dist += (state.targetDist - state.dist) * Math.min(1, dt * 10);
+
+    const { cssW, cssH } = resize();
+    const d = getDerived();
+    const targetY = state.camTargetY !== undefined ? state.camTargetY : d.towerH * 0.42;
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    const eye = [state.dist*cp*Math.sin(state.yaw), targetY + state.dist*sp, state.dist*cp*Math.cos(state.yaw)];
+    const proj = mat4Perspective(0.60, cssW / Math.max(1, cssH), 8, 2200);
+    const vp = mat4Mul(proj, mat4LookAt(eye, [0, targetY, 0], [0, 1, 0]));
+
+    if (glReady) {
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.uniform3fv(locs.uCamPos, eye);
+
+      gl.depthMask(false);
+      bindAndDraw(shadowBuffers, mat4Identity(), [0,0,0], false, 0, true, vp);
+      gl.depthMask(true);
+
+      bindAndDraw(holderBuffers, mat4Identity(), COLORS[state.colorKey].holder, true, 0.14, false, vp);
+      for (const p of getPodLayout()) bindAndDraw(podBuffers, makeFacePodModel(p.f, p.y), p.color, false, 0.35, false, vp);
+
+      if (state.dropAnim) {
+        const t = (now - state.dropAnim.startTime) / state.dropAnim.duration;
+        if (t >= 1) state.dropAnim = null;
+        else {
+          const yStart = d.towerH + 45, yEnd = PARAMS.slotFloorZ + (state.dropAnim.targetSlot + 0.5) * PARAMS.podPitch;
+          const ease = t < 0.78 ? (t/0.78)**2 : 1 - Math.sin(((t-0.78)/0.22)*Math.PI)*0.06;
+          bindAndDraw(podBuffers, makeFacePodModel(0, yStart + (yEnd-yStart)*ease), POD_PALETTE[0], false, 0.4, false, vp);
+        }
+      }
+      drawHUD(vp, cssW, cssH, true);
+    } else {
+      renderSoftware3D(hudCtx, vp, eye, cssW, cssH);
+      drawHUD(vp, cssW, cssH, false);
+    }
+    requestAnimationFrame(render);
+  }
+
+  let dragging=false, lastX=0, lastY=0;
+  glCanvas.addEventListener('pointerdown', (e) => {
+    dragging=true; lastX=e.clientX; lastY=e.clientY;
+    glCanvas.setPointerCapture(e.pointerId);
+    state.autoSpin=false; document.getElementById('btn-spin').setAttribute('data-active','false');
+  });
+  glCanvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    state.targetYaw -= (e.clientX-lastX)*0.0085;
+    state.targetPitch = Math.max(-0.35, Math.min(1.48, state.targetPitch+(e.clientY-lastY)*0.0075));
+    lastX=e.clientX; lastY=e.clientY;
+  });
+  glCanvas.addEventListener('pointerup', ()=>dragging=false);
+  glCanvas.addEventListener('pointercancel', ()=>dragging=false);
+  glCanvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    state.targetDist = Math.max(180, Math.min(920, state.targetDist+e.deltaY*0.45));
+  }, { passive: false });
+
+  function setActive(sel, el) { document.querySelectorAll(sel).forEach(x=>x.setAttribute('data-active', x===el?'true':'false')); }
+
+  document.querySelectorAll('[data-cam]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setActive('[data-cam]', btn);
+      state.autoSpin=false; document.getElementById('btn-spin').setAttribute('data-active','false');
+      const m = btn.getAttribute('data-cam'), d = getDerived();
+      const needRebuild = state.halfSection !== (m === 'section');
+      state.halfSection = (m === 'section');
+      if (needRebuild) window.rebuildHolder();
+      state.camTargetY = undefined;
+      if (m === 'hero')    { state.targetYaw = 0.36; state.targetPitch = 0.32; state.targetDist = 615; }
+      if (m === 'section') { state.targetYaw = 0.14; state.targetPitch = 0.12; state.targetDist = 540; }
+      if (m === 'edge')    { state.targetYaw = 0.44; state.targetPitch = 0.38; state.targetDist = 280; state.camTargetY = d.towerH - 28; }
+      if (m === 'top')     { state.targetYaw = 0.0;  state.targetPitch = 1.46; state.targetDist = 540; }
+    });
+  });
+
+  document.querySelectorAll('[data-pods]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setActive('[data-pods]', btn);
+      state.podsMode = btn.getAttribute('data-pods');
+      if (state.halfSection) { state.halfSection=false; window.rebuildHolder(); setActive('[data-cam]', document.querySelector('[data-cam="hero"]')); }
+    });
+  });
+
+  document.querySelectorAll('[data-color]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setActive('[data-color]', btn);
+      state.colorKey = btn.getAttribute('data-color');
+      window.rebuildHolder();
+    });
+  });
+
+  document.getElementById('btn-spin').addEventListener('click', (e) => {
+    state.autoSpin = !state.autoSpin; e.currentTarget.setAttribute('data-active', state.autoSpin?'true':'false');
+  });
+  document.getElementById('btn-dims').addEventListener('click', (e) => {
+    state.showDims = !state.showDims; e.currentTarget.setAttribute('data-active', state.showDims?'true':'false');
+  });
+  document.getElementById('btn-drop').addEventListener('click', () => {
+    if (state.halfSection) { state.halfSection=false; window.rebuildHolder(); setActive('[data-cam]', document.querySelector('[data-cam="hero"]')); }
+    state.camTargetY = undefined;
+    state.targetYaw = 0.12; state.targetPitch = 0.24; state.targetDist = 595;
+    state.autoSpin=false; document.getElementById('btn-spin').setAttribute('data-active','false');
+    if (state.podsMode==='full') { state.podsMode='photo'; setActive('[data-pods]', document.querySelector('[data-pods="photo"]')); }
+    state.dropAnim = { targetSlot: state.podsMode==='photo'?2:0, startTime: performance.now(), duration: 950 };
+  });
+  document.getElementById('unit-mm').addEventListener('click', () => {
+    state.unit='mm'; document.getElementById('unit-mm').setAttribute('data-active','true'); document.getElementById('unit-in').setAttribute('data-active','false'); updateReadouts();
+  });
+  document.getElementById('unit-in').addEventListener('click', () => {
+    state.unit='in'; document.getElementById('unit-mm').setAttribute('data-active','false'); document.getElementById('unit-in').setAttribute('data-active','true'); updateReadouts();
+  });
+
+  window.addEventListener('themechange', () => {});
+  updateReadouts();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
