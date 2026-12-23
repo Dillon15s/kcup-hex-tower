@@ -49,6 +49,15 @@ A clean, minimalist, **6-sided hexagonal Keurig K-Cup tower** designed for **sin
 - **Layer height:** `0.20 mm` (use `0.16 mm` if you want extra-smooth fillets)
 - **Estimated filament (PLA):** ~`415–465 g`
 
-## Status
-- Interactive 3D rendering, engineering blueprint, and specs complete.
-- Watertight **`.3mf`** export file is intentionally **not** generated/saved yet until final design approval.
+## Files & Download
+- **[`kcup-hex-tower-24pod-p1s.3mf`](kcup-hex-tower-24pod-p1s.3mf)** — Watertight, millimeter-unit `.3mf` ready for Bambu Studio / OrcaSlicer on a Bambu Lab P1S (`152.0 × 152.0 × 222.8 mm`, `5,452` triangles, `1` body, `Euler = 4` sealed hollow cavity, `52.9 KB`)
+- **[`generate_3mf.py`](generate_3mf.py)** — Parametric Python (`manifold3d` + `trimesh`) generator script so you can tweak clearances, wall thickness, or pod count and rebuild the `.3mf` anytime
+- **[`index.html`](index.html)** — Standalone interactive 3D viewer
+
+### Verified Export Checks
+- `Manifold status`: `No error`
+- `Watertight`: `True` · `Winding consistent`: `True`
+- `Bounds Z`: `0.000 – 222.800 mm` (flat foot contact Ø`149.0 mm`, `1.5 mm` bevel up to Ø`152.0 mm`)
+- `45° inner ceiling`: `Z = 175.67 – 219.80 mm`, closing to `14.0 mm` flat inner apex bridge beneath `3.0 mm` solid closed top
+- `Top lead-in flare`: smooth continuous loft opening from `46.2 mm` at `Z = 214.8 mm` to `50.8 mm` at `Z = 222.8 mm`
+
